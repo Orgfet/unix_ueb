@@ -1,0 +1,9 @@
+# Ausgabedateien von Tests:
+*.out
+
+# NTFS-Alternate-Data-Stream-Dateien:
+*:Zone.Identifier 
+
+# Apple-Desktop-Services-Store-Dateien:
+.DS_Store
+ueb05/.vscode/settings.json

@@ -1,0 +1,1 @@
+DUT=./ueb03 ./test/bats/bin/bats "$1"

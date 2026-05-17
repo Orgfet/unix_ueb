@@ -1,0 +1,11 @@
+#!/bin/sh
+# Authoren Felix T. & Mauro S.
+
+# grep -iv "<failed>": Holt sich alle zeilen wo nicht failed steht (-v) egal ob groß oder klein(-i).
+# sort -t';' -k3,3nr -k1,1nr: Trennt die felder anhand von ; (-t) und sortiert numerisch nach feld 3 (-k3,3n) und dann absteigend (-r) und falls die bewertungen übereinstimmen wird nach kenzahl sortiert (-k1,1nr).
+# sort -u: Es entfernt die vollständig gleichen Zeilen (-u).
+# tee "$1": Schreibt die Daten gleichzeitig auf stdout (für die Pipe) und in die Datei $1.
+# tail -n1: Gibt nur die letzte Zeile zurück.
+# cut -d';' -f2:  Das Simikolon wird als feld trenner benutzt (-d) und es wird nur das 2. Feld (Bezeichnung) zurück gegeben (-f2)
+
+grep -iv "<Failed>" | sort -t ';' -k3 -nr -k1 -nr -u | tee "$1" | tail -n1 | cut -d ';' -f2

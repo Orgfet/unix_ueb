@@ -1,0 +1,89 @@
+#!/bin/sh
+
+# Unix A4: LaTex Datei durchsuchungs Tool
+
+# Authoren: Felix T. & Mauro S.
+
+# gibt die Hilfe aus
+# OUT: STDOUT
+print_help() {
+
+    echo 'Usage:
+
+  ueb04 -h | ueb04 --help
+
+    prints this help and exits
+
+  - or -
+
+  ueb04 INPUT OPTION
+
+    INPUT is a valid latex-File (.tex)
+
+    and OPTION is one of
+      -g, --graphics      prints a list of all included graphics
+      -s, --structure     prints the structure of the input file
+      -u, --usedpackages  prints a list of the used packages and their options
+'
+}
+
+# Gibt den Fehlercode und die Hilfe aus
+# $1 ist die Fehlernachricht
+# $2 ist der exit code
+# Out STDERR (1: Invalid number of arguments; 2: File does not exist: $INPUT; 3: Unknown option: $OPTION)
+error_exit() {
+  echo "Error: $1" >&2
+  print_help >&2
+  exit $2
+}
+
+# Help checkt mit test
+[ "$1" = "-h" ] || [ "$1" = "--help" ] && { print_help; exit 0; }
+
+# Argumentanzahl prüfen mit test
+[ $# -ne 2 ] && error_exit "Invalid number of arguments" 1
+
+# Vars setzen
+INPUT="$1"
+OPTION="$2"
+
+# Entfernt die Kommentare und zeilen umbrüche
+# $1 -> Inputfile
+# Out: STDOUT & Pipe
+clean() {
+  sed 's/%.*//' "$1" | tr -d '\n'
+
+}
+
+
+# Datei prüfen
+[ ! -f "$INPUT" ] && error_exit "File does not exist: $INPUT" 2
+
+# Kommentare entfernen (auch ganze Zeilen mit % am Anfang)
+
+# Je nach Option verarbeiten
+case "$OPTION" in 
+  -g|--graphics) 
+  clean "$INPUT" |
+  grep -Eo '\\includegraphics(\[[^]]*\])?\{[^}]+\}' |
+  sed -E 's/.*\{([^}]+)\}.*/\1/'
+  ;;
+  -s|--structure)
+  clean "$INPUT" |
+  grep -Eo '\\(chapter|section|subsection)\*?[[:space:]]*\{[^}]+\}' |
+  sed -E '
+    s/\\chapter\*?[[:space:]]*\{([^}]*)\}/\1/
+    s/\\section\*?[[:space:]]*\{([^}]*)\}/|-- \1/
+    s/\\subsection\*?[[:space:]]*\{([^}]*)\}/    |-- \1/'
+  ;;
+  -u|--usedpackages)
+  clean "$INPUT" |
+  grep -Eo '\\usepackage(\[[^]]*\])?\{[^}]+\}' |
+  sed -E 's/\\usepackage(\[([^]]*)\])?\{([^}]+)\}/\3:\2/' |
+  sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/[[:space:]]*:[[:space:]]*/:/; s/,[[:space:]]*/,/g' |
+  sort
+  ;;
+  *)
+    error_exit "Unknown option: $OPTION" 3
+    ;;
+esac

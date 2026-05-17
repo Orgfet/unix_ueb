@@ -1,0 +1,201 @@
+#!/bin/sh
+
+# UNIX Aufgabe 3 Programm: Taschenrechner Programm das +, -, *, /, %, und ^ rechnen kann 
+# Autoren: Mauro S. & Felix T.
+
+# Funktion zur Ausgabe der Hilfe
+# Mit -h oder --help kann die hilfe manuell ausgegeben werden, sonst wird die hilfe bei fehlerhafter eingabe ausgegeben
+# OUT: STDERROR Die Programm anleitung
+print_help() {
+
+   echo 'Usage:
+
+  ueb03 -h | ueb03 --help
+  
+    prints this help and exits
+  
+  - or -
+  
+  ueb03 NUM1 NUM2 OPERATION [NUM OPERATION] ...
+  
+    provides a simple calculator using a postfix notation. A call consists of
+    two numbers and an operation optionally followed by an arbitrary number
+    of number-operation pairs.
+  
+    NUM1, NUM2 and NUM:
+      any integer (negative, positive and zero)
+  
+    NUM is treated in the same way as NUM2 whereas NUM1 in this case is the
+    result of the previous operation.
+  
+    OPERATION:
+      ADD -> adds NUM1 and NUM2
+      SUB -> subtracts NUM2 from NUM1
+      MUL -> multiplies NUM1 and NUM2
+      DIV -> divides NUM1 by NUM2 and returns the integer result
+      MOD -> divides NUM1 by NUM2 and returns the integer remainder
+      EXP -> raises NUM1 to the power of NUM2
+  
+  At the end of a successful call the history of all intermediate calculations 
+  is printed out to stderr.'
+}
+
+# Funktion die, die 1. Zahl mit der 2. Zahl exponiert
+# Pramater: 
+# $1 -> base : Die Basis (eine ganze Zahl), die potenziert werden soll.
+# $2 -> expo : Der Exponent (eine ganze Zahl, >= 0), mit dem die Basis potenziert wird.
+# IN: result & num
+# OUT: STDOUT Ergebnis
+exp() {
+
+    base=$1
+    expo=$2
+    result=1
+    i=0
+    while [ "$i" -lt "$expo" ]; do
+
+        result=$((result * base))
+
+        i=$((i + 1))
+    done
+
+    echo $result
+    
+}
+
+# Fehlerbehandlungsfunktion
+# guckt welche Zahl übergeben wurde und gibt dementsprechend Error Message und Code aus
+# Paramter:
+# $1 -> Der gewünschte Errorcode
+# IN: Error Code
+# OUT: STDERR Error name und die Programm anleitung
+error_exit() {
+    case $1 in 
+
+    '1')
+    	echo 'Error: Too many arguments provided' >&2
+        print_help >&2
+        exit 1
+    ;;
+
+    '2')
+        echo 'Error: Not enough arguments provided' >&2
+        print_help >&2
+        exit 2
+    ;;
+
+    '3')
+        echo 'Error: Unknown operation' >&2
+        print_help >&2
+        exit 3
+    ;;
+    '4')
+        echo 'Error: Division by zero' >&2
+        print_help >&2
+        exit 4
+    ;;
+    '5')
+        echo 'Error: Exponent must be zero or positiv' >&2
+        print_help >&2
+        exit 5
+    ;;
+    '6')
+        echo 'Error: Programm is futsch du dummer Nutzer!' >&2
+        print_help >&2
+        exit 6
+    ;;
+    '7')
+        echo 'Error: Internal error occurred' >&2
+        print_help >&2
+        exit 7
+    esac
+}
+
+# help abfrage & not enough arguments
+case $1 in
+    '-h' | '--help')
+        #guckt ob mehr als -h oder --help eingegeben wurde gibt error aus
+        if [ $# -gt 1 ]; then
+            error_exit '1'            
+        else
+            #help funktion wird aufgerufen
+            print_help
+            exit 0
+        fi
+        ;;
+    *) 
+        #guckt ob genug argumente eingegeben wurden
+        if [ $# -lt 3 ]; then
+            error_exit '2'
+        fi
+        ;;
+esac
+
+ # Vars
+ result=$1
+ shift 1
+ history=""
+
+# Prüfen ob die Argumente ungrade sind (null basierter index)
+ if [ $(( $# % 2 )) -ne 0 ]; then
+    error_exit 7
+ fi
+
+
+while [ $# -gt 0 ]; do
+
+ # Operator VAR
+ newresult=$result
+ num=$1
+ op=$2
+ shift 2
+
+  # sind die Vars leer?
+ if [ -z "$num" ] || [ -z "$op" ]; then
+    error_exit 7
+ fi
+
+ # Auf 0 Aufpassen
+ if [ "$op" = "MOD" ] || [ "$op" = "DIV" ]; then
+    if [ "$num" -eq 0 ]; then
+        error_exit 4
+    fi
+ fi
+
+ # Nur mit >= 0
+ if [ "$op" = "EXP" ] && [ "$num" -lt  0 ]; then
+    error_exit 5 
+ fi
+
+
+ case "$op" in
+    'ADD')
+        result="$(($result + $num))"
+    ;;
+    'SUB')
+        result="$(($result - $num))"
+    ;;
+    'MUL')
+        result="$(($result * $num))"
+    ;;
+    'DIV')
+        result="$(($result / $num))"
+    ;;
+    'MOD')
+        result="$(($result % $num))"
+    ;;
+    'EXP')
+        result="$(exp $result $num)"
+    ;;
+    *) 
+        error_exit 3
+    ;;
+ esac
+
+ history="$history> $op $newresult $num\n"
+
+done
+
+printf "$history" >&2
+echo "$result"
+exit 0

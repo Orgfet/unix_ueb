@@ -1,0 +1,12 @@
+#!/bin/sh
+# This Programm will feature everything listed in assignment Ueb01.
+# Author: Felix T. ; Mauro S.
+
+# creates the new dir, and ignores errors with -p.
+mkdir -p files/
+
+# copies all the .txt files without overwriting (-n) in to the desired dir (files/) and sends outputs form stderr "into the void".
+cp -n *.txt files/ 2>/dev/null
+
+# sorts the .txt files by file size (-S) reversed (-r) and writes names to the myfiles file in this dir.
+ls -S -r files  2>/dev/null > myfiles
